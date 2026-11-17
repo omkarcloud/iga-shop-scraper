@@ -19,19 +19,11 @@ from marshmallow import ValidationError, fields, validate, validates_schema
 import config
 from schema_fields import BaseSchema, ChoiceField, LimitField, PageField, QueryField, RefField, StrippedString
 from iga_shop import refs
+from scraper_utils.schema import max_length as _max_length
 
 MAX_LIMIT = config.IGA_SHOP_MAX_TAKE          # 100
 MAX_PAGE = config.IGA_SHOP_MAX_SKIP // 10     # 1000 pages of 10; checked against limit below
 DEFAULT_LIMIT = 20
-
-
-def _max_length(n):
-    """validate.Length(max=n) that tolerates the None StrippedString returns
-    for an empty value (marshmallow runs validators on it; len(None) is a 500)."""
-    def check(value):
-        if value is not None and len(value) > n:
-            raise ValidationError(f"Longer than maximum length {n}.")
-    return check
 
 
 class ProductRefField(RefField):

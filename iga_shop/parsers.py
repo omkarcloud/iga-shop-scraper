@@ -27,6 +27,7 @@ from datetime import datetime
 
 import config
 from iga_shop import refs
+from scraper_utils.values import to_int
 
 CURRENCY = "AUD"
 
@@ -64,18 +65,6 @@ def to_float(value):
                 return float(match.group(1).replace(",", ""))
             except ValueError:
                 return None
-    return None
-
-
-def to_int(value):
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
-    if isinstance(value, str) and value.strip().lstrip("-").isdigit():
-        return int(value.strip())
     return None
 
 

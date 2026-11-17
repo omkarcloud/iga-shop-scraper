@@ -54,6 +54,7 @@ import config
 import egress
 from scraper_errors import BadRequest, Blocked, NotFound, UpstreamError
 from iga_shop.refs import SITE, SHOPPING_MODE_PICKUP
+from scraper_utils import retry, sessions
 
 API = SITE + "/api/storefront"
 IMPERSONATE = "chrome"
@@ -108,28 +109,13 @@ def _session():
 
 def _drop_session():
     """Close the thread's session so a poisoned connection (or exit) dies."""
-    sess = getattr(_local, "session", None)
-    _local.session = None
-    if sess is not None:
-        try:
-            sess.close()
-        except Exception:
-            pass
+    sessions.drop(_local)
 
 
 def _retrying(fn):
     """Run fn() under the shared retry policy (IgaShopUpstreamError only;
     NotFound / BadRequest surface immediately)."""
-    last = None
-    for attempt in range(1, config.MAX_RETRIES + 1):
-        try:
-            return fn()
-        except IgaShopUpstreamError as e:
-            last = e
-            _drop_session()
-            if attempt < config.MAX_RETRIES:
-                time.sleep(config.RETRY_BACKOFF * attempt)
-    raise last
+    return retry.run(fn, config, IgaShopUpstreamError, lambda e: _drop_session())
 
 
 # ---- response classification ----------------------------------------------------------
